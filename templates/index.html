@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Data Redundancy Removal System | CodeAlpha</title>
+<style>
+  :root{--blue:#2563eb;--green:#16a34a;--red:#dc2626;--amber:#d97706;--bg:#f4f6fb;}
+  *{box-sizing:border-box;font-family:'Segoe UI',Arial,sans-serif;}
+  body{margin:0;background:var(--bg);color:#1f2937;}
+  header{background:linear-gradient(135deg,#1e3a8a,#2563eb);color:#fff;padding:28px 40px;}
+  header h1{margin:0;font-size:24px;}
+  header p{margin:4px 0 0;opacity:.85;font-size:14px;}
+  .container{max-width:1000px;margin:24px auto;padding:0 20px;}
+  .stats{display:flex;gap:16px;margin-bottom:24px;}
+  .stat{flex:1;background:#fff;border-radius:10px;padding:16px 20px;box-shadow:0 1px 4px rgba(0,0,0,.08);}
+  .stat h3{margin:0;font-size:28px;}
+  .stat span{font-size:13px;color:#6b7280;}
+  .card{background:#fff;border-radius:10px;padding:20px 24px;box-shadow:0 1px 4px rgba(0,0,0,.08);margin-bottom:24px;}
+  .card h2{margin-top:0;font-size:18px;}
+  form{display:flex;gap:10px;flex-wrap:wrap;}
+  input{flex:1;min-width:160px;padding:10px 12px;border:1px solid #d1d5db;border-radius:6px;font-size:14px;}
+  button{background:var(--blue);color:#fff;border:none;padding:10px 20px;border-radius:6px;cursor:pointer;font-size:14px;}
+  button.secondary{background:#6b7280;}
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #e5e7eb;}
+  th{color:#6b7280;font-weight:600;}
+  .badge{padding:2px 8px;border-radius:12px;font-size:12px;font-weight:600;}
+  .badge.REDUNDANT{background:#fee2e2;color:var(--red);}
+  .badge.FALSE_POSITIVE{background:#fef3c7;color:var(--amber);}
+  .flash{padding:10px 14px;border-radius:6px;margin-bottom:14px;font-size:14px;}
+  .flash.success{background:#dcfce7;color:var(--green);}
+  .flash.error{background:#fee2e2;color:var(--red);}
+  .flash.warning{background:#fef3c7;color:var(--amber);}
+  .muted{color:#9ca3af;font-size:12px;}
+</style>
+</head>
+<body>
+<header>
+  <h1>🗂 Data Redundancy Removal System</h1>
+  <p>CodeAlpha Cloud Computing Internship — Task 1</p>
+</header>
+<div class="container">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, msg in messages %}
+      <div class="flash {{category}}">{{ msg }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  <div class="stats">
+    <div class="stat"><h3>{{ total }}</h3><span>Unique Records Stored</span></div>
+    <div class="stat"><h3>{{ rejected_total }}</h3><span>Duplicates Blocked</span></div>
+    <div class="stat"><h3>{{ "%.0f"|format(90) }}%</h3><span>Similarity Threshold</span></div>
+  </div>
+
+  <div class="card">
+    <h2>Add New Record</h2>
+    <form method="POST" action="/add">
+      <input type="text" name="name" placeholder="Full name" required>
+      <input type="email" name="email" placeholder="Email" required>
+      <input type="text" name="phone" placeholder="Phone" required>
+      <button type="submit">Validate & Add</button>
+    </form>
+    <p class="muted">Every submission is checked for exact duplicates and near-duplicate (fuzzy match ≥ 90%) records before being stored.</p>
+  </div>
+
+  <div class="card">
+    <h2>Stored Unique Records ({{ total }})</h2>
+    <table>
+      <tr><th>ID</th><th>Name</th><th>Email</th><th>Phone</th><th>Added</th></tr>
+      {% for r in records %}
+      <tr>
+        <td>{{ r.record_id[:8] }}</td><td>{{ r.name }}</td><td>{{ r.email }}</td>
+        <td>{{ r.phone }}</td><td>{{ r.created_at[:16].replace('T',' ') }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="muted">No records yet.</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>Rejection Log (last 20)</h2>
+    <table>
+      <tr><th>Name</th><th>Email</th><th>Reason</th><th>Matched Record</th><th>Similarity</th><th>When</th></tr>
+      {% for r in rejections %}
+      <tr>
+        <td>{{ r.name }}</td><td>{{ r.email }}</td>
+        <td><span class="badge {{ r.reason }}">{{ r.reason }}</span></td>
+        <td>{{ r.matched_record_id[:8] if r.matched_record_id else '-' }}</td>
+        <td>{{ "%.1f"|format(r.similarity_score*100) if r.similarity_score else '-' }}%</td>
+        <td>{{ r.created_at[:16].replace('T',' ') }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="muted">No rejections yet.</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+
+  <form method="POST" action="/reset" onsubmit="return confirm('Clear all data?');">
+    <button type="submit" class="secondary">Reset Database (demo)</button>
+  </form>
+</div>
+</body>
+</html>
